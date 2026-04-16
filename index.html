@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FF6B35">
+<title>三原家のキッチン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #FF6B35;
+    --primary-dark: #E55A24;
+    --primary-light: #FFF0EB;
+    --bg: #F7F4F1;
+    --surface: #FFFFFF;
+    --text: #1A1A1A;
+    --text-sub: #555;
+    --text-muted: #999;
+    --border: #E5DED7;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --tab-h: 62px;
+    --font: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Maru Gothic Pro', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font);
+    background: #E0D6CC;
+    display: flex; justify-content: center;
+  }
+
+  #app {
+    position: relative;
+    width: 100%; max-width: 480px;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ══ SCREENS ══ */
+  .screen { display: none; height: 100dvh; overflow-y: auto; padding-bottom: var(--tab-h); }
+  .screen.active { display: block; }
+
+  /* ══ TAB BAR ══ */
+  .tab-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: var(--tab-h); background: var(--surface);
+    border-top: 2px solid var(--border);
+    display: flex; z-index: 200;
+  }
+  .tab-btn {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px;
+    border: none; background: none; cursor: pointer;
+    font-family: var(--font); color: var(--text-muted);
+    font-size: 11px; font-weight: 700;
+  }
+  .tab-icon { font-size: 21px; line-height: 1; }
+  .tab-btn.active { color: var(--primary); }
+
+  /* ══ PAGE ══ */
+  .page {
+    position: absolute; inset: 0;
+    background: var(--bg); z-index: 300;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .page.open { transform: translateX(0); }
+
+  /* ══ APP HEADER ══ */
+  .app-header {
+    padding: 14px 16px 12px;
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 1px solid var(--border);
+    background: url('kitchen.jpg') center 22% / cover no-repeat;
+    overflow: hidden;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.62) 0%,
+      rgba(255,255,255,0.58) 55%,
+      rgba(247,244,241,0.88) 100%
+    );
+  }
+  .app-header > * { position: relative; z-index: 1; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .app-title {
+    font-size: 19px; font-weight: 800; color: var(--primary);
+    letter-spacing: 0.5px;
+  }
+  .search-wrap { position: relative; }
+  .search-input {
+    width: 100%; padding: 9px 14px 9px 36px;
+    border-radius: 30px; border: 1.5px solid var(--border);
+    background: var(--bg); font-size: 15px; color: var(--text);
+    outline: none; font-family: var(--font); transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--primary); }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted); font-size: 15px; pointer-events: none;
+  }
+
+  /* ══ LIST ══ */
+  .recipe-list { padding: 4px 0; }
+  .idx-header {
+    padding: 5px 16px 3px;
+    font-size: 11px; font-weight: 800; color: var(--primary);
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    letter-spacing: 2px;
+  }
+  .recipe-item {
+    display: flex; align-items: center; padding: 13px 16px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    cursor: pointer; gap: 10px; transition: background 0.1s;
+  }
+  .recipe-item:first-child { border-top: 1px solid var(--border); }
+  .recipe-item:active { background: var(--primary-light); }
+  .item-body { flex: 1; min-width: 0; }
+  .item-name {
+    font-size: 16px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;
+  }
+  .item-sub { font-size: 12px; color: var(--text-muted); }
+  .item-arrow { color: var(--border); font-size: 18px; flex-shrink: 0; }
+  .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 50px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; line-height: 1.7; }
+
+  /* ══ DETAIL PAGE ══ */
+  .detail-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: var(--bg); color: var(--text);
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+  }
+  .detail-recipe-title {
+    font-size: 16px; font-weight: 800; flex: 1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .edit-pill-btn {
+    padding: 5px 12px; border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--text-muted);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: var(--font); white-space: nowrap; flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .edit-pill-btn:active { border-color: var(--primary); color: var(--primary); }
+
+  /* — view tabs — */
+  .view-tabs {
+    display: flex; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .view-tabs::-webkit-scrollbar { display: none; }
+  .view-tab {
+    flex: 1; padding: 9px 6px;
+    border: none; background: none;
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    cursor: pointer; font-family: var(--font);
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .view-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* — scrollable body — */
+  .detail-body { flex: 1; overflow-y: auto; min-height: 0; }
+
+  /* — two-col layout — */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+  }
+  .col-ing {
+    border-right: 1px solid var(--border);
+    padding: 10px 0;
+  }
+  .col-steps { padding: 10px 0; }
+
+  .col-head {
+    font-size: 10px; font-weight: 800; color: var(--primary);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 0 10px 6px; border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  /* Ingredient rows (no check) */
+  .ing-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 5px 10px; border-bottom: 1px solid var(--border);
+  }
+  .ing-row:last-child { border-bottom: none; }
+  .ing-row-name { font-size: 13px; color: var(--text); flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ing-row-amount { font-size: 13px; font-weight: 700; color: var(--primary);
+    padding-left: 6px; white-space: nowrap; flex-shrink: 0; }
+
+  /* Step rows (compact in two-col) */
+  .step-row {
+    display: flex; gap: 6px; align-items: flex-start;
+    padding: 5px 10px; border-bottom: 1px solid var(--border);
+  }
+  .step-row:last-child { border-bottom: none; }
+  .step-num-sm {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; margin-top: 1px;
+  }
+  .step-text-sm { font-size: 13px; line-height: 1.55; color: var(--text); }
+
+  /* Full-width views */
+  .view-pane { display: none; padding: 12px 16px; }
+  .view-pane.active { display: block; }
+
+  .section-head {
+    font-size: 11px; font-weight: 800; color: var(--primary);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Full ingredient list */
+  .ing-row-full {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .ing-row-full:last-child { border-bottom: none; }
+  .ing-row-full .ing-row-name { font-size: 15px; }
+  .ing-row-full .ing-row-amount { font-size: 15px; }
+
+  /* Full step list */
+  .step-card-full {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .step-card-full:last-child { border-bottom: none; }
+  .step-badge-full {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+  }
+  .step-text-full { font-size: 15px; line-height: 1.75; color: var(--text); padding-top: 3px; }
+
+  /* Memo */
+  .memo-block {
+    background: var(--primary-light); border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 13px; line-height: 1.75; color: var(--text-sub);
+  }
+  .memo-block-full {
+    background: var(--primary-light); border-radius: var(--radius-sm);
+    padding: 14px 16px; font-size: 15px; line-height: 1.75; color: var(--text-sub);
+  }
+
+  /* Related */
+  .related-block { margin-top: 14px; }
+  .related-label {
+    font-size: 10px; font-weight: 800; color: var(--text-muted);
+    letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 7px;
+  }
+  .related-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+  .related-chip {
+    padding: 6px 14px; border-radius: 20px;
+    border: 1.5px solid var(--primary); background: var(--primary-light);
+    color: var(--primary); font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: var(--font);
+    transition: background 0.15s;
+  }
+  .related-chip:active { background: var(--primary); color: #fff; }
+
+  /* bottom memo+related row in all-view */
+  .all-memo-row {
+    border-top: 1px solid var(--border);
+    padding: 10px 10px 6px;
+    background: var(--surface);
+  }
+
+  /* ══ EDIT PAGE ══ */
+  .edit-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px; background: var(--primary);
+    flex-shrink: 0;
+  }
+  .edit-back-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: rgba(255,255,255,0.25); color: #fff;
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+  }
+  .edit-page-title { font-size: 16px; font-weight: 800; color: #fff; flex: 1; }
+  .edit-save-btn {
+    padding: 7px 18px; border-radius: 20px;
+    border: 2px solid rgba(255,255,255,0.8); background: transparent; color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  }
+  .edit-scroll { flex: 1; overflow-y: auto; }
+
+  /* ══ ADD SCREEN ══ */
+  .add-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .add-title { font-size: 18px; font-weight: 800; color: var(--primary); }
+  .add-save-btn {
+    padding: 8px 20px; border-radius: 20px;
+    border: none; background: var(--primary); color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  }
+  .add-save-btn:active { background: var(--primary-dark); }
+
+  /* ══ FORM ══ */
+  .form-body { padding: 16px 16px 48px; }
+  .form-group { margin-bottom: 20px; }
+  .form-label {
+    font-size: 11px; font-weight: 800; color: var(--text-muted);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 7px; display: block;
+  }
+  .form-input, .form-textarea {
+    width: 100%; padding: 11px 14px;
+    border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    background: var(--surface); font-size: 15px; color: var(--text);
+    outline: none; font-family: var(--font); transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: var(--primary); }
+  .form-textarea { min-height: 80px; resize: vertical; line-height: 1.6; }
+  .serving-row { display: flex; gap: 8px; }
+  .serving-row .form-input.qty { width: 70px; flex: none; }
+
+  .dyn-list { display: flex; flex-direction: column; gap: 8px; }
+  .dyn-row { display: flex; gap: 6px; align-items: center; }
+  .ing-name-input { flex: 1; min-width: 0; }
+  .ing-qty-input { width: 56px; flex: none; }
+  .ing-unit-select {
+    width: 96px; flex: none; padding: 11px 6px;
+    border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    background: var(--surface); font-size: 14px; color: var(--text);
+    outline: none; font-family: var(--font); -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    padding-right: 24px; cursor: pointer; transition: border-color 0.2s;
+  }
+  .ing-unit-select:focus { border-color: var(--primary); }
+  .step-num-badge {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+  }
+  .remove-btn {
+    width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%;
+    border: none; background: #FFEBEB; color: #E53935;
+    font-size: 16px; cursor: pointer; font-family: var(--font);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .add-row-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; margin-top: 6px; width: 100%;
+    border-radius: 30px; border: 1.5px dashed var(--border);
+    background: none; color: var(--primary);
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  }
+  /* ── group section header row in form ── */
+  .add-group-btn {
+    border-color: var(--primary); color: var(--primary-dark);
+    background: var(--primary-light);
+  }
+  .ing-group-header-row {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--primary-light);
+    border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--primary);
+    padding: 5px 8px 5px 10px;
+  }
+  .ing-group-tag {
+    font-size: 12px; font-weight: 800; color: var(--primary-dark);
+    white-space: nowrap; letter-spacing: 0.5px;
+  }
+  .ing-group-input {
+    flex: 1; background: transparent; border: none;
+    font-size: 14px; font-weight: 700; color: var(--primary);
+    font-family: var(--font); outline: none; min-width: 0;
+  }
+  .ing-group-disp {
+    font-size: 10px; font-weight: 800; color: var(--primary-dark);
+    background: var(--primary-light);
+    padding: 2px 10px; border-left: 3px solid var(--primary);
+    margin-top: 3px; letter-spacing: 0.5px;
+  }
+  .ing-group-disp-full {
+    font-size: 13px; font-weight: 800; color: var(--primary-dark);
+    background: var(--primary-light);
+    border-radius: 6px; border-left: 4px solid var(--primary);
+    padding: 6px 12px; margin: 10px 0 2px;
+  }
+
+  /* group badge button in form (cycles A→B→C…→none on tap) */
+  .ing-group-badge-btn {
+    width: 28px; height: 28px; flex-shrink: 0;
+    border-radius: 6px; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--text-muted);
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    font-family: var(--font);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    padding: 0;
+  }
+  .ing-group-badge-btn.has-group {
+    background: var(--primary); border-color: var(--primary); color: #fff;
+  }
+
+  /* display badge next to ingredient name */
+  .ing-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; border-radius: 4px; padding: 0 3px;
+    background: var(--primary); color: #fff;
+    font-size: 10px; font-weight: 800; flex-shrink: 0;
+    margin-right: 4px; letter-spacing: 0.3px;
+  }
+  .ing-badge-lg {
+    min-width: 22px; height: 22px; border-radius: 5px; padding: 0 5px;
+    font-size: 12px; margin-right: 6px;
+  }
+
+  /* group label badge inside step text */
+  .group-ref {
+    display: inline-flex; align-items: center;
+    background: var(--primary); color: #fff;
+    padding: 1px 7px; border-radius: 5px;
+    font-size: 0.88em; font-weight: 800;
+    letter-spacing: 0.5px; vertical-align: middle;
+    margin: 0 1px;
+  }
+  .delete-btn {
+    display: block; width: calc(100% - 32px);
+    margin: 8px 16px 40px; padding: 13px;
+    border-radius: var(--radius-sm); border: 2px solid #FFCDD2;
+    background: none; color: #E53935;
+    font-size: 15px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  }
+
+  /* Related selector */
+  .related-selector { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .related-check-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .related-check-row:last-child { border-bottom: none; }
+  .related-check-row:active { background: var(--primary-light); }
+  .related-check-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; }
+  .related-check-name { font-size: 15px; flex: 1; }
+  .related-check-yomi { font-size: 12px; color: var(--text-muted); }
+
+  /* Toast */
+  .toast {
+    position: absolute; bottom: calc(var(--tab-h) + 16px); left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: #1A1A1A; color: #fff;
+    padding: 9px 20px; border-radius: 30px;
+    font-size: 14px; opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 9999; white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ SCREEN: 一覧 ══ -->
+<div id="screen-list" class="screen active">
+  <header class="app-header">
+    <div class="header-row">
+      <h1 class="app-title">🍳 三原家のキッチン</h1>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="search" type="text" placeholder="レシピを検索…" autocomplete="off">
+    </div>
+  </header>
+  <div id="recipe-list" class="recipe-list"></div>
+</div>
+
+<!-- ══ SCREEN: 追加 ══ -->
+<div id="screen-add" class="screen">
+  <div class="add-header">
+    <span class="add-title">レシピを追加</span>
+    <button class="add-save-btn" id="add-save-btn">保存</button>
+  </div>
+  <div class="form-body">
+    <div class="form-group">
+      <label class="form-label">レシピ名</label>
+      <input class="form-input" id="f-name" type="text" placeholder="例：鶏の唐揚げ" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ふりがな</label>
+      <input class="form-input" id="f-yomi" type="text" placeholder="例：とりのからあげ" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">基準の量</label>
+      <div class="serving-row">
+        <input class="form-input qty" id="f-servings" type="number" placeholder="2" min="1" inputmode="numeric">
+        <input class="form-input" id="f-unit" type="text" placeholder="人前・個・枚…" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">材料</label>
+      <div class="dyn-list" id="add-ing-list"></div>
+      <button class="add-row-btn" id="add-ing-btn">＋ 材料を追加</button>
+      <button class="add-row-btn add-group-btn" id="add-ing-group-btn">🏷 グループ見出しを追加</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">作り方</label>
+      <div class="dyn-list" id="add-step-list"></div>
+      <button class="add-row-btn" id="add-step-btn">＋ 手順を追加</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ・コツ（任意）</label>
+      <textarea class="form-textarea" id="f-memo" placeholder="保存のコツ、アレンジ案など…"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">関連レシピ（任意）</label>
+      <div id="add-related-selector"><p style="color:var(--text-muted);font-size:13px">他のレシピを先に登録すると選べます</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB BAR ══ -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="list">
+    <span class="tab-icon">📋</span>一覧
+  </button>
+  <button class="tab-btn" data-tab="add">
+    <span class="tab-icon">✏️</span>追加
+  </button>
+</nav>
+
+<!-- ══ PAGE: 詳細 ══ -->
+<div class="page" id="detail-page">
+  <!-- header with small edit button -->
+  <div class="detail-header">
+    <button class="back-btn" id="detail-back">←</button>
+    <span class="detail-recipe-title" id="detail-header-name"></span>
+    <button class="edit-pill-btn" id="detail-edit-btn">編集</button>
+  </div>
+
+  <!-- view tabs -->
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="all">材料＋手順</button>
+    <button class="view-tab" data-view="ing">材料</button>
+    <button class="view-tab" data-view="steps">手順</button>
+    <button class="view-tab" id="view-tab-memo" data-view="memo" style="display:none">メモ</button>
+  </div>
+
+  <!-- scrollable body -->
+  <div class="detail-body">
+
+    <!-- ALL VIEW: two-column -->
+    <div id="view-all" style="display:block">
+      <div class="two-col">
+        <div class="col-ing">
+          <div class="col-head">材料</div>
+          <div id="d-ing-all"></div>
+        </div>
+        <div class="col-steps">
+          <div class="col-head">作り方</div>
+          <div id="d-steps-all"></div>
+        </div>
+      </div>
+      <div class="all-memo-row" id="all-memo-row" style="display:none">
+        <div style="font-size:10px;font-weight:800;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px">メモ</div>
+        <div class="memo-block" id="d-memo-all"></div>
+        <div class="related-block" id="d-related-all" style="display:none"></div>
+      </div>
+      <div class="all-memo-row" id="all-related-only" style="display:none">
+        <div class="related-block" id="d-related-all2"></div>
+      </div>
+    </div>
+
+    <!-- ING VIEW -->
+    <div class="view-pane" id="view-ing">
+      <div class="section-head">材料</div>
+      <div id="d-ing-full"></div>
+      <div class="related-block" id="d-related-ing" style="display:none;margin-top:20px"></div>
+    </div>
+
+    <!-- STEPS VIEW -->
+    <div class="view-pane" id="view-steps">
+      <div class="section-head">作り方</div>
+      <div id="d-steps-full"></div>
+    </div>
+
+    <!-- MEMO VIEW -->
+    <div class="view-pane" id="view-memo">
+      <div class="section-head">メモ</div>
+      <div class="memo-block-full" id="d-memo-full"></div>
+      <div class="related-block" id="d-related-memo" style="display:none;margin-top:20px"></div>
+    </div>
+
+  </div><!-- .detail-body -->
+</div>
+
+<!-- ══ PAGE: 編集 ══ -->
+<div class="page" id="edit-page">
+  <div class="edit-header">
+    <button class="edit-back-btn" id="edit-back">←</button>
+    <span class="edit-page-title">レシピを編集</span>
+    <button class="edit-save-btn" id="edit-save-btn">保存</button>
+  </div>
+  <div class="edit-scroll">
+    <div class="form-body">
+      <div class="form-group">
+        <label class="form-label">レシピ名</label>
+        <input class="form-input" id="ef-name" type="text" placeholder="例：鶏の唐揚げ" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ふりがな</label>
+        <input class="form-input" id="ef-yomi" type="text" placeholder="例：とりのからあげ" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">基準の量</label>
+        <div class="serving-row">
+          <input class="form-input qty" id="ef-servings" type="number" placeholder="2" min="1" inputmode="numeric">
+          <input class="form-input" id="ef-unit" type="text" placeholder="人前・個・枚…" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">材料</label>
+        <div class="dyn-list" id="edit-ing-list"></div>
+        <button class="add-row-btn" id="edit-add-ing">＋ 材料を追加</button>
+        <button class="add-row-btn add-group-btn" id="edit-add-ing-group">🏷 グループ見出しを追加</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">作り方</label>
+        <div class="dyn-list" id="edit-step-list"></div>
+        <button class="add-row-btn" id="edit-add-step">＋ 手順を追加</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ・コツ（任意）</label>
+        <textarea class="form-textarea" id="ef-memo" placeholder="保存のコツ、アレンジ案など…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">関連レシピ（任意）</label>
+        <div id="edit-related-selector"></div>
+      </div>
+    </div>
+    <button class="delete-btn" id="delete-btn">このレシピを削除する</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ── Units ──────────────────────────────────────────────────
+const UNITS = [
+  {label:'─ 計量', disabled:true},
+  {value:'大さじ',label:'大さじ'},{value:'小さじ',label:'小さじ'},{value:'カップ',label:'カップ'},
+  {label:'─ 重さ/量', disabled:true},
+  {value:'g',label:'g'},{value:'kg',label:'kg'},{value:'ml',label:'ml'},{value:'L',label:'L'},{value:'cc',label:'cc'},
+  {label:'─ 個数', disabled:true},
+  {value:'個',label:'個'},{value:'枚',label:'枚'},{value:'本',label:'本'},{value:'袋',label:'袋'},
+  {value:'缶',label:'缶'},{value:'切れ',label:'切れ'},{value:'束',label:'束'},{value:'尾',label:'尾'},{value:'片',label:'片'},
+  {label:'─ 目安', disabled:true},
+  {value:'適量',label:'適量'},{value:'少々',label:'少々'},{value:'適宜',label:'適宜'},
+  {value:'ひとつまみ',label:'ひとつまみ'},{value:'お好みで',label:'お好みで'},
+];
+const NO_QTY = new Set(['適量','少々','適宜','ひとつまみ','お好みで']);
+const PREFIX  = new Set(['大さじ','小さじ','カップ']);
+
+function unitSelectHTML(sel='g') {
+  return '<select class="ing-unit-select">' +
+    UNITS.map(u=>u.disabled?`<option disabled>${u.label}</option>`:`<option value="${u.value}"${u.value===sel?' selected':''}>${u.label}</option>`).join('')+'</select>';
+}
+function fmtAmount(ing) {
+  const unit=ing.unit||'';
+  if (!ing.qty||NO_QTY.has(unit)) return unit||(ing.amount||'');
+  const n=parseQty(ing.qty); if(n===null) return `${ing.qty}${unit}`;
+  return PREFIX.has(unit)?`${unit}${n}`:`${n}${unit}`;
+}
+function parseQty(s) {
+  if (!s&&s!==0) return null;
+  const t=String(s).trim();
+  if (t.includes('/')) { const [a,b]=t.split('/'); const v=parseFloat(a)/parseFloat(b); return isNaN(v)?null:v; }
+  const v=parseFloat(t); return isNaN(v)?null:v;
+}
+
+// ── Data ──────────────────────────────────────────────────
+const SAMPLE = [
+  {
+    id:'s1',name:'鶏の唐揚げ',yomi:'とりのからあげ',servings:2,servingUnit:'人前',
+    ingredients:[
+      {name:'鶏もも肉',qty:'300',unit:'g'},{name:'醤油',qty:'2',unit:'大さじ'},
+      {name:'みりん',qty:'1',unit:'大さじ'},{name:'にんにく',qty:'1',unit:'片'},
+      {name:'しょうが',qty:'1',unit:'片'},{name:'片栗粉',qty:'3',unit:'大さじ'},
+      {name:'揚げ油',qty:'',unit:'適量'},
+    ],
+    steps:['鶏もも肉を一口大に切る。','醤油・みりん・にんにく・しょうがで15分漬ける。','片栗粉をまぶす。','170℃で4分揚げ、2分休ませる。','180℃で1分半、きつね色になったら完成。'],
+    memo:'二度揚げで外はカリッ、中はジューシーに。',related:['s4'],
+  },
+  {
+    id:'s2',name:'カルボナーラ',yomi:'かるぼなーら',servings:2,servingUnit:'人前',
+    ingredients:[
+      {name:'スパゲッティ',qty:'200',unit:'g'},{name:'ベーコン',qty:'80',unit:'g'},
+      {name:'卵',qty:'2',unit:'個'},{name:'粉チーズ',qty:'30',unit:'g'},
+      {name:'黒こしょう',qty:'',unit:'適量'},{name:'塩',qty:'',unit:'適量'},
+    ],
+    steps:['塩湯でパスタを表示より1分短く茹でる。','ベーコンを炒め火を止める。','卵・チーズ・こしょうを混ぜソースを作る。','パスタを移し茹で汁50mlを加える。','弱火で卵ソースを混ぜて完成。'],
+    memo:'余熱でゆっくり混ぜるのがポイント。',related:[],
+  },
+  {
+    id:'s3',name:'豚汁',yomi:'とんじる',servings:4,servingUnit:'人前',
+    ingredients:[
+      {name:'豚バラ肉',qty:'150',unit:'g'},{name:'大根',qty:'1/4',unit:'本'},
+      {name:'人参',qty:'1/2',unit:'本'},{name:'ごぼう',qty:'1/2',unit:'本'},
+      {name:'こんにゃく',qty:'1/2',unit:'枚'},{name:'味噌',qty:'3',unit:'大さじ'},
+      {name:'だし汁',qty:'800',unit:'ml'},{name:'ごま油',qty:'1',unit:'小さじ'},
+    ],
+    steps:['野菜・こんにゃくを切る。','ごま油で豚肉を炒める。','だし汁を加え沸騰させアクを取る。','野菜を加え中火で10分煮る。','火を弱め味噌を溶き入れて完成。'],
+    memo:'沸騰後に味噌を入れると風味が飛ぶので注意。',related:[],
+  },
+  {
+    id:'s4',name:'唐揚げのタレ',yomi:'からあげのたれ',servings:1,servingUnit:'回分',
+    ingredients:[
+      {name:'醤油',qty:'2',unit:'大さじ'},{name:'みりん',qty:'2',unit:'大さじ'},
+      {name:'酢',qty:'1',unit:'大さじ'},{name:'砂糖',qty:'1',unit:'小さじ'},
+      {name:'にんにく',qty:'1/2',unit:'片'},
+    ],
+    steps:['材料をすべて小鍋に入れる。','中火で煮立て2〜3分煮詰めて完成。'],
+    memo:'冷蔵で1週間保存可能。',related:['s1'],
+  },
+  {
+    id:'s5',name:'ハンバーグ',yomi:'はんばーぐ',servings:2,servingUnit:'人前',
+    ingredients:[
+      {name:'合いびき肉',qty:'300',unit:'g'},{name:'玉ねぎ',qty:'1/2',unit:'個'},
+      {name:'卵',qty:'1',unit:'個'},
+      {name:'パン粉',qty:'3',unit:'大さじ',group:'A'},
+      {name:'牛乳',qty:'2',unit:'大さじ',group:'A'},{name:'塩こしょう',qty:'',unit:'少々',group:'A'},
+      {name:'ケチャップ',qty:'2',unit:'大さじ',group:'B'},{name:'ウスターソース',qty:'2',unit:'大さじ',group:'B'},
+      {name:'赤ワイン',qty:'2',unit:'大さじ',group:'B'},{name:'バター',qty:'10',unit:'g',group:'B'},
+    ],
+    steps:['玉ねぎをみじん切りにして炒め、冷ます。','Aをよく混ぜ合わせておく。','ひき肉・卵・炒めた玉ねぎ・Aをボウルに入れてよくこねる。','空気を抜きながら成形する。','中火で両面を焼き、蓋をして蒸し焼きにする。','肉を取り出しBを加えて煮詰め、肉にかけて完成。'],
+    memo:'粘り気が出るまでよくこねるのがポイント。',related:[],
+  },
+];
+
+function migrate(r) {
+  if (!r.ingredients) return r;
+  r.yomi=r.yomi||''; r.related=r.related||[];
+  r.ingredients=r.ingredients.map(ing=>{
+    if (ing._group) return ing; // group header – pass through
+    if (ing.unit!==undefined) return ing;
+    const amt=ing.amount||'';
+    const m=amt.match(/^(大さじ|小さじ|カップ)(\d+\.?\d*(?:\/\d+)?)?$/)||amt.match(/^(\d+\.?\d*(?:\/\d+)?)\s*(.*)$/);
+    if (!m) return {name:ing.name,qty:'',unit:amt};
+    if (['大さじ','小さじ','カップ'].includes(m[1])) return {name:ing.name,qty:m[2]||'',unit:m[1]};
+    return {name:ing.name,qty:m[1]||'',unit:(m[2]||'').trim()};
+  });
+  return r;
+}
+
+let recipes=(JSON.parse(localStorage.getItem('myrecipes')||'null')||SAMPLE).map(migrate);
+let editingId=null, currentRecipeId=null;
+
+function saveData(){localStorage.setItem('myrecipes',JSON.stringify(recipes));}
+
+// ── Tabs (bottom nav) ──────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('screen-'+btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab==='add') refreshAddRelated();
+  });
+});
+
+// ── Kana rows ──────────────────────────────────────────────
+const KANA_ROWS=[
+  {label:'あ行',chars:'あいうえおぁぃぅぇぉ'},
+  {label:'か行',chars:'かきくけこがぎぐげご'},
+  {label:'さ行',chars:'さしすせそざじずぜぞ'},
+  {label:'た行',chars:'たちつてとだぢづでど'},
+  {label:'な行',chars:'なにぬねの'},
+  {label:'は行',chars:'はひふへほばびぶべぼぱぴぷぺぽ'},
+  {label:'ま行',chars:'まみむめも'},
+  {label:'や行',chars:'やゆよ'},
+  {label:'ら行',chars:'らりるれろ'},
+  {label:'わ行',chars:'わをん'},
+];
+function getRow(y){const c=(y||'')[0]||'';for(const r of KANA_ROWS)if(r.chars.includes(c))return r.label;return 'その他';}
+
+// ── List ──────────────────────────────────────────────────
+function renderList(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const container=document.getElementById('recipe-list');
+  let list=[...recipes]
+    .sort((a,b)=>(a.yomi||a.name).localeCompare(b.yomi||b.name,'ja'))
+    .filter(r=>!q||r.name.toLowerCase().includes(q)||(r.yomi||'').includes(q));
+  if (!list.length){
+    container.innerHTML=`<div class="empty"><div class="empty-icon">🍽️</div><p>レシピがありません<br>「追加」タブから登録しよう</p></div>`;return;
+  }
+  let html='',lastRow=null;
+  list.forEach(r=>{
+    if (!q){const row=getRow(r.yomi||r.name);if(row!==lastRow){html+=`<div class="idx-header">${row}</div>`;lastRow=row;}}
+    html+=`<div class="recipe-item" data-id="${r.id}">
+      <div class="item-body">
+        <div class="item-name">${esc(r.name)}</div>
+        <div class="item-sub">${esc(r.yomi||'')}　${r.servings}${esc(r.servingUnit||'人前')}</div>
+      </div><span class="item-arrow">›</span></div>`;
+  });
+  container.innerHTML=html;
+  container.querySelectorAll('.recipe-item').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.id)));
+}
+document.getElementById('search').addEventListener('input',renderList);
+
+// ── View tabs ─────────────────────────────────────────────
+document.querySelectorAll('.view-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const v=tab.dataset.view;
+    document.getElementById('view-all').style.display=v==='all'?'block':'none';
+    ['ing','steps','memo'].forEach(id=>{
+      const p=document.getElementById('view-'+id);
+      if(p) p.classList.toggle('active', id===v);
+    });
+  });
+});
+
+// ── Detail ────────────────────────────────────────────────
+function openDetail(id){
+  const r=recipes.find(x=>x.id===id); if(!r) return;
+  currentRecipeId=id;
+
+  document.getElementById('detail-header-name').textContent=r.name;
+
+  // reset to "all" view tab
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.view-tab[data-view="all"]').classList.add('active');
+  document.getElementById('view-all').style.display='block';
+  ['ing','steps','memo'].forEach(id=>{const p=document.getElementById('view-'+id);if(p)p.classList.remove('active');});
+
+  // memo tab visibility
+  const memoTab=document.getElementById('view-tab-memo');
+  memoTab.style.display=r.memo?'':'none';
+
+  renderAllView(r);
+  renderIngFull(r);
+  renderStepsFull(r);
+  if (r.memo) {
+    document.getElementById('d-memo-full').textContent=r.memo;
+  }
+  renderRelated(r);
+  openPage('detail-page');
+}
+
+// ── Group label helpers ───────────────────────────────────
+const GROUP_CYCLE=['A','B','C','D','E','F','G','H'];
+function cycleGroup(cur){
+  if(!cur)return GROUP_CYCLE[0];
+  const i=GROUP_CYCLE.indexOf(cur);
+  return(i===-1||i===GROUP_CYCLE.length-1)?'':GROUP_CYCLE[i+1];
+}
+function getGroupLabels(r){
+  const seen=new Set();
+  (r.ingredients||[]).forEach(i=>{if(i.group)seen.add(i.group);});
+  return [...seen];
+}
+function highlightGroups(rawText, labels){
+  if(!labels.length) return esc(rawText);
+  // Sort longest first to avoid partial-match shadowing
+  const sorted=[...labels].sort((a,b)=>b.length-a.length);
+  const parts=sorted.map(l=>l.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const re=new RegExp('('+parts.join('|')+')','g');
+  let out='', last=0, m;
+  while((m=re.exec(rawText))!==null){
+    out+=esc(rawText.slice(last,m.index));
+    out+=`<span class="group-ref">${esc(m[1])}</span>`;
+    last=m.index+m[0].length;
+  }
+  return out+esc(rawText.slice(last));
+}
+
+function ingRowHTML(ing, compact){
+  if (ing._group) {
+    return compact
+      ? `<div class="ing-group-disp">${esc(ing.label)}</div>`
+      : `<div class="ing-group-disp-full">${esc(ing.label)}</div>`;
+  }
+  const badge=ing.group
+    ? (compact?`<span class="ing-badge">${esc(ing.group)}</span>`:`<span class="ing-badge ing-badge-lg">${esc(ing.group)}</span>`)
+    : '';
+  return compact
+    ? `<div class="ing-row"><span class="ing-row-name">${badge}${esc(ing.name)}</span><span class="ing-row-amount">${esc(fmtAmount(ing))}</span></div>`
+    : `<div class="ing-row-full"><span class="ing-row-name">${badge}${esc(ing.name)}</span><span class="ing-row-amount">${esc(fmtAmount(ing))}</span></div>`;
+}
+
+function renderAllView(r){
+  const labels=getGroupLabels(r);
+  document.getElementById('d-ing-all').innerHTML=r.ingredients.map(ing=>ingRowHTML(ing,true)).join('');
+  document.getElementById('d-steps-all').innerHTML=r.steps.map((s,i)=>
+    `<div class="step-row">
+      <div class="step-num-sm">${i+1}</div>
+      <div class="step-text-sm">${highlightGroups(s,labels)}</div>
+    </div>`
+  ).join('');
+}
+
+function renderIngFull(r){
+  document.getElementById('d-ing-full').innerHTML=r.ingredients.map(ing=>ingRowHTML(ing,false)).join('');
+}
+function renderStepsFull(r){
+  const labels=getGroupLabels(r);
+  document.getElementById('d-steps-full').innerHTML=r.steps.map((s,i)=>
+    `<div class="step-card-full">
+      <div class="step-badge-full">${i+1}</div>
+      <div class="step-text-full">${highlightGroups(s,labels)}</div>
+    </div>`
+  ).join('');
+}
+
+function relatedHTML(r){
+  const linked=(r.related||[]).map(id=>recipes.find(x=>x.id===id)).filter(Boolean);
+  if (!linked.length) return null;
+  return `<div class="related-label">関連レシピ</div>
+    <div class="related-chips">${linked.map(lr=>`<button class="related-chip" data-id="${lr.id}">${esc(lr.name)}</button>`).join('')}</div>`;
+}
+function attachRelatedChips(container){
+  container.querySelectorAll('.related-chip').forEach(btn=>
+    btn.addEventListener('click',()=>openDetail(btn.dataset.id))
+  );
+}
+
+function renderRelated(r){
+  const html=relatedHTML(r);
+  // all view
+  const allMemoRow=document.getElementById('all-memo-row');
+  const allRelatedOnly=document.getElementById('all-related-only');
+  if (r.memo) {
+    allMemoRow.style.display='';
+    document.getElementById('d-memo-all').textContent=r.memo;
+    const ra=document.getElementById('d-related-all');
+    if (html) { ra.style.display=''; ra.innerHTML=html; attachRelatedChips(ra); }
+    else ra.style.display='none';
+    allRelatedOnly.style.display='none';
+  } else if (html) {
+    allMemoRow.style.display='none';
+    allRelatedOnly.style.display='';
+    const r2=document.getElementById('d-related-all2');
+    r2.innerHTML=html; attachRelatedChips(r2);
+  } else {
+    allMemoRow.style.display='none';
+    allRelatedOnly.style.display='none';
+  }
+  // ing view
+  const ri=document.getElementById('d-related-ing');
+  if (html) { ri.style.display=''; ri.innerHTML=html; attachRelatedChips(ri); }
+  else ri.style.display='none';
+  // memo view
+  const rm=document.getElementById('d-related-memo');
+  if (html) { rm.style.display=''; rm.innerHTML=html; attachRelatedChips(rm); }
+  else rm.style.display='none';
+}
+
+document.getElementById('detail-edit-btn').addEventListener('click',()=>openEditPage(currentRecipeId));
+
+// ── Edit ──────────────────────────────────────────────────
+function openEditPage(id){
+  const r=recipes.find(x=>x.id===id); if(!r) return;
+  editingId=id;
+  document.getElementById('ef-name').value=r.name;
+  document.getElementById('ef-yomi').value=r.yomi||'';
+  document.getElementById('ef-servings').value=r.servings;
+  document.getElementById('ef-unit').value=r.servingUnit||'人前';
+  document.getElementById('ef-memo').value=r.memo||'';
+  buildIngList('edit-ing-list',r.ingredients);
+  buildStepList('edit-step-list',r.steps);
+  buildRelatedSelector('edit-related-selector',r.related||[],id);
+  openPage('edit-page');
+}
+document.getElementById('edit-add-ing').addEventListener('click',()=>addIngRow('edit-ing-list'));
+document.getElementById('edit-add-ing-group').addEventListener('click',()=>addIngGroupRow('edit-ing-list'));
+document.getElementById('edit-add-step').addEventListener('click',()=>addStepRow('edit-step-list'));
+document.getElementById('edit-save-btn').addEventListener('click',()=>{
+  const r=collect('ef-name','ef-yomi','ef-servings','ef-unit','ef-memo','edit-ing-list','edit-step-list','edit-related-selector',editingId);
+  if(!r) return;
+  recipes[recipes.findIndex(x=>x.id===editingId)]=r;
+  saveData();renderList();showToast('更新しました ✓');
+  closePage('edit-page');
+  setTimeout(()=>openDetail(r.id),320);
+});
+document.getElementById('delete-btn').addEventListener('click',()=>{
+  if(!confirm('本当に削除しますか？')) return;
+  recipes=recipes.filter(x=>x.id!==editingId);
+  saveData();renderList();
+  closePage('edit-page');closePage('detail-page');
+  showToast('削除しました');
+});
+
+// ── Add ───────────────────────────────────────────────────
+function initAddForm(){
+  ['f-name','f-yomi','f-memo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-servings').value='2';
+  document.getElementById('f-unit').value='人前';
+  buildIngList('add-ing-list',[{name:'',qty:'',unit:'g'}]);
+  buildStepList('add-step-list',['']);
+}
+function refreshAddRelated(){buildRelatedSelector('add-related-selector',[],null);}
+document.getElementById('add-ing-btn').addEventListener('click',()=>addIngRow('add-ing-list'));
+document.getElementById('add-ing-group-btn').addEventListener('click',()=>addIngGroupRow('add-ing-list'));
+document.getElementById('add-step-btn').addEventListener('click',()=>addStepRow('add-step-list'));
+document.getElementById('add-save-btn').addEventListener('click',()=>{
+  const r=collect('f-name','f-yomi','f-servings','f-unit','f-memo','add-ing-list','add-step-list','add-related-selector',null);
+  if(!r) return;
+  recipes.unshift(r);saveData();renderList();showToast('保存しました ✓');
+  initAddForm();
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelector('[data-tab="list"]').classList.add('active');
+  document.getElementById('screen-list').classList.add('active');
+});
+
+// ── Form helpers ──────────────────────────────────────────
+function collect(nId,yId,sId,uId,mId,ingId,stepId,relId,existId){
+  const name=document.getElementById(nId).value.trim();
+  if(!name){showToast('レシピ名を入力してください');return null;}
+  const yomi=document.getElementById(yId).value.trim();
+  const servings=parseInt(document.getElementById(sId).value)||2;
+  const servingUnit=document.getElementById(uId).value.trim()||'人前';
+  const memo=document.getElementById(mId).value.trim();
+  const ingredients=[...document.getElementById(ingId).querySelectorAll('.dyn-row')].map(row=>{
+    if(row.dataset.group){
+      const label=row.querySelector('.ing-group-input').value.trim();
+      return label?{_group:true,label}:null;
+    }
+    const g=row.querySelector('.ing-group-badge-btn')?.dataset.group||'';
+    const obj={
+      name:row.querySelector('.ing-name-input').value.trim(),
+      qty:row.querySelector('.ing-qty-input').value.trim(),
+      unit:row.querySelector('.ing-unit-select').value,
+    };
+    if(g)obj.group=g;
+    return obj;
+  }).filter(i=>i&&(i._group||i.name));
+  const steps=[...document.getElementById(stepId).querySelectorAll('.step-text-input')].map(i=>i.value.trim()).filter(Boolean);
+  const related=[...document.getElementById(relId).querySelectorAll('input[type=checkbox]:checked')].map(cb=>cb.value);
+  if(!ingredients.filter(i=>!i._group).length){showToast('材料を1つ以上入力してください');return null;}
+  if(!steps.length){showToast('手順を1つ以上入力してください');return null;}
+  return{id:existId||Date.now().toString(),name,yomi,servings,servingUnit,ingredients,steps,memo,related};
+}
+function buildRelatedSelector(cId,checked,excludeId){
+  const c=document.getElementById(cId);
+  const avail=recipes.filter(r=>r.id!==excludeId);
+  if(!avail.length){c.className='';c.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:4px 0">他のレシピを先に登録すると選べます</p>';return;}
+  c.className='related-selector';
+  c.innerHTML=avail.map(r=>
+    `<label class="related-check-row">
+      <input type="checkbox" value="${r.id}"${(checked||[]).includes(r.id)?' checked':''}>
+      <span class="related-check-name">${esc(r.name)}</span>
+      ${r.yomi?`<span class="related-check-yomi">${esc(r.yomi)}</span>`:''}
+    </label>`
+  ).join('');
+}
+function buildIngList(listId,ings){
+  document.getElementById(listId).innerHTML='';
+  ings.forEach(ing=>{
+    if(ing._group) addIngGroupRow(listId,ing.label);
+    else addIngRow(listId,ing.name,ing.qty,ing.unit,ing.group||'');
+  });
+}
+function addIngGroupRow(listId,label=''){
+  const list=document.getElementById(listId);
+  const row=document.createElement('div');
+  row.className='dyn-row ing-group-header-row';
+  row.dataset.group='true';
+  row.innerHTML=
+    `<span class="ing-group-tag">見出し</span>`+
+    `<input class="ing-group-input" type="text" placeholder="例：ソース用・A・下味など" value="${esc(label)}" autocomplete="off">`+
+    `<button class="remove-btn" type="button" style="flex-shrink:0">×</button>`;
+  row.querySelector('.remove-btn').addEventListener('click',()=>row.remove());
+  list.appendChild(row);
+}
+function addIngRow(listId,name='',qty='',unit='g',group=''){
+  const list=document.getElementById(listId);
+  const row=document.createElement('div');row.className='dyn-row';
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='ing-group-badge-btn'+(group?' has-group':'');
+  btn.dataset.group=group;
+  btn.textContent=group||'・';
+  btn.title='タップでグループ記号を付ける（A→B→C…→なし）';
+  btn.addEventListener('click',()=>{
+    const next=cycleGroup(btn.dataset.group);
+    btn.dataset.group=next;
+    btn.textContent=next||'・';
+    btn.classList.toggle('has-group',!!next);
+  });
+  row.innerHTML=
+    `<input class="form-input ing-name-input" type="text" placeholder="材料名" value="${esc(name)}" autocomplete="off">`+
+    `<input class="form-input ing-qty-input" type="text" placeholder="量" value="${esc(qty)}" inputmode="decimal">`+
+    unitSelectHTML(unit)+
+    `<button class="remove-btn" type="button">×</button>`;
+  row.insertBefore(btn, row.firstChild);
+  row.querySelector('.remove-btn').addEventListener('click',()=>{if(list.children.length>1)row.remove();});
+  list.appendChild(row);
+}
+function buildStepList(listId,steps){document.getElementById(listId).innerHTML='';steps.forEach(s=>addStepRow(listId,s));}
+function addStepRow(listId,text=''){
+  const list=document.getElementById(listId);const n=list.children.length+1;
+  const row=document.createElement('div');row.className='dyn-row';
+  row.innerHTML=
+    `<div class="step-num-badge">${n}</div>`+
+    `<input class="form-input step-text-input" type="text" placeholder="手順 ${n}" value="${esc(text)}" autocomplete="off">`+
+    `<button class="remove-btn" type="button">×</button>`;
+  row.querySelector('.remove-btn').addEventListener('click',()=>{if(list.children.length>1){row.remove();renum(listId);}});
+  list.appendChild(row);
+}
+function renum(listId){
+  document.getElementById(listId).querySelectorAll('.dyn-row').forEach((row,i)=>{
+    const b=row.querySelector('.step-num-badge');if(b)b.textContent=i+1;
+    const inp=row.querySelector('.step-text-input');if(inp)inp.placeholder=`手順 ${i+1}`;
+  });
+}
+
+// ── Pages ─────────────────────────────────────────────────
+function openPage(id){document.getElementById(id).classList.add('open');}
+function closePage(id){document.getElementById(id).classList.remove('open');}
+document.getElementById('detail-back').addEventListener('click',()=>closePage('detail-page'));
+document.getElementById('edit-back').addEventListener('click',()=>closePage('edit-page'));
+let _tx=0;
+['detail-page','edit-page'].forEach(pid=>{
+  const el=document.getElementById(pid);
+  el.addEventListener('touchstart',e=>{_tx=e.touches[0].clientX;},{passive:true});
+  el.addEventListener('touchend',e=>{if(e.changedTouches[0].clientX-_tx>70)closePage(pid);},{passive:true});
+});
+
+// ── Toast ─────────────────────────────────────────────────
+let _tt;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+// ── Init ──────────────────────────────────────────────────
+initAddForm();
+renderList();
+</script>
+</body>
+</html>
